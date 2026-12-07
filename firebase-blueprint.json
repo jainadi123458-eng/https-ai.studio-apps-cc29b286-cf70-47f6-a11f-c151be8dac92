@@ -1,0 +1,199 @@
+{
+  "entities": {
+    "SavedView": {
+      "title": "SavedView",
+      "description": "A user-saved AttritionLens filter configuration and aggregate executive KPI snapshot.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user who owns this saved view."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Short label for the saved HR attrition slice."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Optional executive notes attached to this saved view."
+        },
+        "datasetName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Name of the dataset active when the snapshot was saved."
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Selected Department filter value or All."
+        },
+        "jobLevel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Selected Job Level filter value or All."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Selected Location filter value or All."
+        },
+        "workMode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Selected Work Mode filter value or All."
+        },
+        "overtime": {
+          "type": "string",
+          "enum": ["All", "Yes", "No"],
+          "description": "Selected Overtime filter value."
+        },
+        "headcount": {
+          "type": "number",
+          "description": "Aggregate headcount in the saved selection."
+        },
+        "exits": {
+          "type": "number",
+          "description": "Aggregate exits in the saved selection."
+        },
+        "attritionRate": {
+          "type": "number",
+          "description": "Aggregate attrition rate percentage (0-100)."
+        },
+        "voluntaryShare": {
+          "type": "number",
+          "description": "Voluntary share of exits percentage (0-100)."
+        },
+        "headline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Rule-based executive headline captured for this view."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the saved view was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the saved view was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "notes",
+        "datasetName",
+        "department",
+        "jobLevel",
+        "location",
+        "workMode",
+        "overtime",
+        "headcount",
+        "exits",
+        "attritionRate",
+        "voluntaryShare",
+        "headline",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActionItem": {
+      "title": "ActionItem",
+      "description": "A team- or policy-level retention action tracked from the Story Desk.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user tracking this action item."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Action item title."
+        },
+        "ownerRole": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Organizational owner role (e.g., HRBP & Sales Leadership)."
+        },
+        "timeline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Target implementation timeframe."
+        },
+        "successMetric": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Measurable outcome metric for the intervention."
+        },
+        "scopeLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Filter scope context where this action was pinned."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["planned", "in_progress", "completed"],
+          "description": "Lifecycle status of the retention initiative; completed is terminal."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the action item was pinned."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the action item was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "ownerRole",
+        "timeline",
+        "successMetric",
+        "scopeLabel",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/savedViews/{viewId}": {
+      "schema": {
+        "$ref": "#/entities/SavedView"
+      },
+      "description": "Per-user saved AttritionLens filter views and executive KPI snapshots."
+    },
+    "/actionItems/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/ActionItem"
+      },
+      "description": "Per-user tracked retention actions pinned from the Story Desk."
+    }
+  }
+}

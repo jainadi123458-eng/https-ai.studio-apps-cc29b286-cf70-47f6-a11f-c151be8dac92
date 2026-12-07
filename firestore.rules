@@ -1,0 +1,197 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(ownerId) {
+      return isVerifiedUser() && ownerId == request.auth.uid;
+    }
+
+    // Validation Blueprint: SavedView (synchronized verbatim with firebase-blueprint.json)
+    function isValidSavedView(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'notes',
+          'datasetName',
+          'department',
+          'jobLevel',
+          'location',
+          'workMode',
+          'overtime',
+          'headcount',
+          'exits',
+          'attritionRate',
+          'voluntaryShare',
+          'headline',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'notes',
+          'datasetName',
+          'department',
+          'jobLevel',
+          'location',
+          'workMode',
+          'overtime',
+          'headcount',
+          'exits',
+          'attritionRate',
+          'voluntaryShare',
+          'headline',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.notes is string && data.notes.size() <= 500
+        && data.datasetName is string && data.datasetName.size() >= 1 && data.datasetName.size() <= 120
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 60
+        && data.jobLevel is string && data.jobLevel.size() >= 1 && data.jobLevel.size() <= 60
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 60
+        && data.workMode is string && data.workMode.size() >= 1 && data.workMode.size() <= 40
+        && data.overtime is string && data.overtime.size() >= 2 && data.overtime.size() <= 3
+        && data.overtime in ['All', 'Yes', 'No']
+        && data.headcount is number && data.headcount >= 0 && data.headcount <= 1000000
+        && data.exits is number && data.exits >= 0 && data.exits <= data.headcount
+        && data.attritionRate is number && data.attritionRate >= 0 && data.attritionRate <= 100
+        && data.voluntaryShare is number && data.voluntaryShare >= 0 && data.voluntaryShare <= 100
+        && data.headline is string && data.headline.size() >= 1 && data.headline.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: ActionItem (synchronized verbatim with firebase-blueprint.json)
+    function isValidActionItem(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'ownerRole',
+          'timeline',
+          'successMetric',
+          'scopeLabel',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'ownerRole',
+          'timeline',
+          'successMetric',
+          'scopeLabel',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.ownerRole is string && data.ownerRole.size() >= 1 && data.ownerRole.size() <= 100
+        && data.timeline is string && data.timeline.size() >= 1 && data.timeline.size() <= 60
+        && data.successMetric is string && data.successMetric.size() >= 1 && data.successMetric.size() <= 240
+        && data.scopeLabel is string && data.scopeLabel.size() >= 1 && data.scopeLabel.size() <= 140
+        && data.status is string && data.status.size() >= 7 && data.status.size() <= 11
+        && data.status in ['planned', 'in_progress', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection: /savedViews/{viewId}
+    match /savedViews/{viewId} {
+      allow get: if isVerifiedUser()
+        && isValidId(viewId)
+        && isOwner(existing().ownerId);
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(viewId)
+        && isValidSavedView(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(viewId)
+        && isValidSavedView(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Rename or edit executive notes
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'notes', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(viewId)
+        && isOwner(existing().ownerId);
+    }
+
+    // Collection: /actionItems/{itemId}
+    match /actionItems/{itemId} {
+      allow get: if isVerifiedUser()
+        && isValidId(itemId)
+        && isOwner(existing().ownerId);
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidActionItem(incoming())
+        && incoming().status == 'planned'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidActionItem(incoming())
+        && isOwner(existing().ownerId)
+        && existing().status != 'completed'
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Progress retention action lifecycle status (planned -> in_progress -> completed)
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(itemId)
+        && isOwner(existing().ownerId);
+    }
+  }
+}
